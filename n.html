@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Genius | جينس - صيانة لابتوب ومازربورد</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    background:#05070d;
+    font-family:'Segoe UI',Tahoma,sans-serif;
+    overflow:hidden;
+    height:100vh;
+    color:#e8f1ff;
+  }
+  canvas#smoke{position:fixed;inset:0;z-index:1;pointer-events:none;}
+  .flash{
+    position:fixed;inset:0;background:#bcd8ff;opacity:0;
+    z-index:2;pointer-events:none;mix-blend-mode:screen;
+  }
+  .stage{
+    position:relative;z-index:3;height:100vh;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:20px;gap:22px;
+  }
+
+  /* ===== الشعار ===== */
+  .logo-wrap{
+    position:relative;opacity:0;transform:scale(.6);
+    transition:opacity 1s ease, transform 1.2s cubic-bezier(.2,1.4,.4,1);
+  }
+  .logo-wrap.show{opacity:1;transform:scale(1);}
+  .logo-ring{
+    position:absolute;inset:-18px;border-radius:50%;
+    border:2px solid rgba(0,200,255,.6);
+    box-shadow:0 0 25px rgba(0,200,255,.7),inset 0 0 25px rgba(0,200,255,.4);
+    animation:spin 6s linear infinite;
+  }
+  .logo-ring::after{
+    content:'';position:absolute;inset:8px;border-radius:50%;
+    border:2px dashed rgba(120,255,220,.5);
+    animation:spin 9s linear infinite reverse;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .logo{
+    width:150px;height:150px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#0d3550,#04080f 70%);
+    display:flex;align-items:center;justify-content:center;
+    font-size:64px;font-weight:900;letter-spacing:2px;
+    color:#39e6ff;
+    text-shadow:0 0 18px #00d5ff,0 0 40px #0077ff;
+    border:3px solid #1b7ea8;
+    box-shadow:0 0 45px rgba(0,180,255,.55),inset 0 0 30px rgba(0,180,255,.35);
+  }
+
+  /* ===== النصوص سطر بسطر ===== */
+  .line{
+    min-height:34px;font-size:clamp(16px,2.4vw,24px);
+    color:#a9d7ff;opacity:0;transform:translateY(10px);
+    transition:opacity .5s,transform .5s;letter-spacing:1px;
+  }
+  .line.show{opacity:1;transform:translateY(0);}
+  .line.big{font-size:clamp(20px,3vw,30px);font-weight:800;color:#fff;}
+  .glow{
+    color:#4fe9ff;font-weight:800;
+    text-shadow:0 0 12px #00c8ff,0 0 30px #0077ff;
+  }
+  .dotty{color:#7ae0ff;letter-spacing:2px;}
+
+  /* ===== الزرارين ===== */
+  .btns{
+    display:flex;gap:18px;flex-wrap:wrap;justify-content:center;
+    opacity:0;transform:translateY(20px);transition:all .7s ease;
+  }
+  .btns.show{opacity:1;transform:translateY(0);}
+  .btn{
+    display:flex;align-items:center;gap:10px;
+    padding:14px 26px;border-radius:50px;font-size:17px;font-weight:700;
+    text-decoration:none;color:#fff;border:2px solid transparent;
+    transition:transform .25s,box-shadow .25s,background .25s;
+  }
+  .btn:hover{transform:translateY(-4px) scale(1.05);}
+  .btn-wa{
+    background:linear-gradient(135deg,#25D366,#0f9d4f);
+    box-shadow:0 0 25px rgba(37,211,102,.55);
+  }
+  .btn-wa:hover{box-shadow:0 0 45px rgba(37,211,102,.9);}
+  .btn-call{
+    background:linear-gradient(135deg,#1e6bff,#0a2f8f);
+    box-shadow:0 0 25px rgba(30,107,255,.55);
+  }
+  .btn-call:hover{box-shadow:0 0 45px rgba(30,107,255,.9);}
+  .num{
+    margin-top:6px;font-size:20px;font-weight:800;color:#eaf6ff;
+    text-shadow:0 0 15px #0af;opacity:0;transition:opacity .8s;
+  }
+  .num.show{opacity:1;}
+
+  .services{
+    display:flex;gap:12px;flex-wrap:wrap;justify-content:center;
+    opacity:0;transition:opacity .8s;
+  }
+  .services.show{opacity:1;}
+  .chip{
+    padding:8px 16px;border-radius:30px;font-size:14px;font-weight:600;
+    background:rgba(0,150,255,.12);border:1px solid rgba(0,200,255,.45);
+    color:#9fe0ff;box-shadow:0 0 14px rgba(0,150,255,.25);
+  }
+
+  .replay{
+    position:fixed;bottom:14px;left:14px;z-index:5;
+    background:rgba(0,150,255,.15);color:#9fe0ff;border:1px solid rgba(0,200,255,.4);
+    padding:8px 16px;border-radius:30px;font-size:13px;cursor:pointer;
+    opacity:0;transition:opacity .5s;
+  }
+  .replay.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<canvas id="smoke"></canvas>
+<div class="flash" id="flash"></div>
+
+<div class="stage">
+  <div class="logo-wrap" id="logoWrap">
+    <div class="logo-ring"></div>
+    <div class="logo">G</div>
+  </div>
+
+  <div class="line" id="l1">أهلاً بيك في <span class="glow">جينس</span> ⚡</div>
+  <div class="line" id="l2">مش بس صيانة… إحنا <span class="glow">إحياء</span> للأجهزة</div>
+  <div class="line" id="l3">لابتوب • مازربورد • سوفتوير • هاردوير</div>
+  <div class="line big" id="l4">لما جهازك يقع… <span class="glow">إحنا بنقومه</span></div>
+
+  <div class="btns" id="btns">
+    <a class="btn btn-wa" id="waBtn" href="#">💬 واتساب</a>
+    <a class="btn btn-call" id="callBtn" href="#">📞 اتصل بينا</a>
+  </div>
+  <div class="num" id="num">01016564907</div>
+
+  <div class="services" id="services">
+    <span class="chip">💻 صيانة لابتوب</span>
+    <span class="chip">🔧 مازربورد</span>
+    <span class="chip">🖥️ سوفتوير</span>
+    <span class="chip">⚙️ هاردوير</span>
+  </div>
+</div>
+
+<button class="replay" id="replay">🔁 إعادة الأنيميشن</button>
+
+<script>
+/* ================= بيانات التواصل ================= */
+const PHONE = "01016564907";
+const WA_LINK = "https://wa.me/2" + PHONE + "?text=" + encodeURIComponent("أهلاً جينس، عايز أستفسر عن صيانة جهازي");
+document.getElementById('waBtn').href = WA_LINK;
+document.getElementById('callBtn').href = "tel:" + PHONE;
+
+/* ================= الدخان + البرق على الكانفس ================= */
+const canvas = document.getElementById('smoke');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize(){ W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
+resize(); addEventListener('resize', resize);
+
+const puffs = [];
+function makePuff(x, y, big){
+  return {
+    x, y,
+    r: big ? Math.random()*120+60 : Math.random()*80+30,
+    vx: (Math.random()-.5)*0.7,
+    vy: -Math.random()*0.9-0.2,
+    a: Math.random()*0.35+0.12,
+    life: 0,
+    max: Math.random()*400+250,
+    hue: Math.random() > .6 ? 195 : 215
+  };
+}
+/* دخان افتتاحي كثيف */
+function introSmoke(){
+  for(let i=0;i<90;i++){
+    puffs.push(makePuff(
+      W/2 + (Math.random()-.5)*W*0.9,
+      H/2 + (Math.random()-.5)*H*0.7,
+      true
+    ));
+  }
+}
+/* دخان مستمر خفيف */
+setInterval(()=>{
+  if(document.hidden) return;
+  puffs.push(makePuff(Math.random()*W, H + 40, false));
+}, 260);
+
+/* البرق */
+const flashEl = document.getElementById('flash');
+function lightning(){
+  flashEl.style.transition = 'none';
+  flashEl.style.opacity = 0.75;
+  setTimeout(()=>{ flashEl.style.transition='opacity .28s'; flashEl.style.opacity=0; }, 70);
+  setTimeout(()=>{ flashEl.style.transition='none'; flashEl.style.opacity=0.45;
+    setTimeout(()=>{ flashEl.style.transition='opacity .35s'; flashEl.style.opacity=0; },60);
+  }, 160);
+  drawBolt();
+}
+
+/* رسم صاعقة عشوائية */
+let bolt = null, boltLife = 0;
+function drawBolt(){
+  const startX = Math.random()*W;
+  const segs = [];
+  let x = startX, y = 0;
+  while(y < H*0.75){
+    x += (Math.random()-.5)*60;
+    y += Math.random()*45+25;
+    segs.push({x,y});
+  }
+  bolt = segs; boltLife = 12;
+}
+
+/* حلقة الرسم */
+function loop(){
+  ctx.clearRect(0,0,W,H);
+
+  /* الدخان */
+  for(let i=puffs.length-1;i>=0;i--){
+    const p = puffs[i];
+    p.x += p.vx; p.y += p.vy; p.life++;
+    p.r += 0.35; p.a *= 0.995;
+    if(p.life > p.max || p.a < 0.01){ puffs.splice(i,1); continue; }
+    const g = ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);
+    g.addColorStop(0, `hsla(${p.hue},80%,55%,${p.a*0.55})`);
+    g.addColorStop(1, `hsla(${p.hue},80%,10%,0)`);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fill();
+  }
+
+  /* البرق */
+  if(bolt && boltLife-- > 0){
+    ctx.strokeStyle = `rgba(180,230,255,${boltLife/12})`;
+    ctx.lineWidth = 2.5;
+    ctx.shadowBlur = 25; ctx.shadowColor = '#5cf';
+    ctx.beginPath(); ctx.moveTo(bolt[0].x, 0);
+    for(const s of bolt) ctx.lineTo(s.x, s.y);
+    ctx.stroke(); ctx.shadowBlur = 0;
+    if(boltLife<=0) bolt = null;
+  }
+
+  requestAnimationFrame(loop);
+}
+loop();
+
+/* ================= تشغيل المشهد بالترتيب (≈15 ثانية) ================= */
+const logoWrap = document.getElementById('logoWrap');
+const lines = [1,2,3,4].map(n=>document.getElementById('l'+n));
+const btns = document.getElementById('btns');
+const numEl = document.getElementById('num');
+const services = document.getElementById('services');
+const replayBtn = document.getElementById('replay');
+
+/* أنيميشن "النقاط اللي تتجمع وتكوّن سطر" — حروف بتظهر كنقط ثم بتتجمّع */
+function typeLine(el, text, dur, done){
+  el.innerHTML = '';
+  el.classList.add('show');
+  el.style.opacity = 1;
+  const chars = [...text];
+  let i = 0;
+  const step = dur / chars.length;
+  const timer = setInterval(()=>{
+    el.innerHTML = chars.slice(0, i+1).join('') +
+      `<span class="dotty">${'.'.repeat(Math.min(3, chars.length - i - 1))}</span>`;
+    i++;
+    if(i >= chars.length){
+      clearInterval(timer);
+      el.innerHTML = text;
+      if(done) done();
+    }
+  }, step);
+  return timer;
+}
+
+let timers = [];
+function runScene(){
+  timers.forEach(clearInterval); timers = [];
+  puffs.length = 0;
+  [logoWrap, btns, numEl, services, ...lines].forEach(e=>e.classList.remove('show'));
+  lines.forEach(l=>l.innerHTML = '');
+  replayBtn.classList.remove('show');
+
+  introSmoke();
+  setTimeout(lightning, 300);
+  setTimeout(lightning, 1100);
+
+  /* الشعار يظهر وسط الدخان والبرق */
+  setTimeout(()=>{ logoWrap.classList.add('show'); lightning(); }, 1400);
+
+  /* السطور سطر بسطر — كل سطر بيتكتب بنقاط بتتجمع */
+  const start = 3200, gap = 1700;
+  const texts = [
+    "أهلاً بيك في جينس ⚡",
+    "مش بس صيانة… إحنا إحياء للأجهزة",
+    "لابتوب • مازربورد • سوفتوير • هاردوير",
+    "لما جهازك يقع… إحنا بنقومه"
+  ];
+  texts.forEach((t,k)=>{
+    const el = lines[k];
+    el.classList.add('show');
+    timers.push(setTimeout(()=>{
+      typeLine(el, t, 900);
+      if(k===1 || k===3) lightning();
+    }, start + k*gap));
+  });
+
+  /* الزرارين بعد السطور */
+  const btnTime = start + texts.length*gap + 200;
+  setTimeout(()=>{ btns.classList.add('show'); lightning(); }, btnTime);
+  setTimeout(()=>{ numEl.classList.add('show'); }, btnTime + 600);
+  setTimeout(()=>{ services.classList.add('show'); }, btnTime + 1200);
+  setTimeout(()=>{ replayBtn.classList.add('show'); }, btnTime + 2000);
+}
+
+/* أول تشغيل */
+window.addEventListener('load', ()=> setTimeout(runScene, 400));
+replayBtn.addEventListener('click', runScene);
+
+/* برق عشوائي بين فترة وأخرى */
+setInterval(()=>{ if(Math.random() > 0.55) lightning(); }, 4000);
+</script>
+</body>
+</html>
